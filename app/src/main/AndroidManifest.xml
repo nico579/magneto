@@ -1,0 +1,39 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Le micro : demandé au premier appui sur le bouton rouge, pas au lancement. -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-feature android:name="android.hardware.microphone" android:required="true" />
+    <!-- ServiceEnregistrement : la prise continue écran éteint, avec sa notification.
+         FOREGROUND_SERVICE_MICROPHONE est exigé depuis Android 14 pour ce type. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- La mise à jour depuis les releases GitHub, comme hike2gpx : l'APK passe à l'installateur d'Android. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <!-- allowBackup="false" : des heures d'audio n'ont pas leur place dans la
+         sauvegarde Google (25 Mo par application) ; Partager et Enregistrer sous… en font des copies. -->
+    <application android:label="@string/app_name" android:icon="@mipmap/ic_launcher"
+        android:theme="@android:style/Theme.Material.NoActionBar"
+        android:allowBackup="false">
+        <provider android:name=".FournisseurMaj"
+            android:authorities="${applicationId}.maj" android:exported="false" android:grantUriPermissions="true">
+            <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/maj_chemins" />
+        </provider>
+        <!-- Le partage d'une prise : seule l'application choisie par l'utilisateur
+             lit le fichier, par une autorisation temporaire. -->
+        <provider android:name=".FournisseurEnregistrements"
+            android:authorities="${applicationId}.enregistrements" android:exported="false" android:grantUriPermissions="true">
+            <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/enregistrements_chemins" />
+        </provider>
+        <service android:name=".ServiceEnregistrement" android:exported="false"
+            android:foregroundServiceType="microphone" />
+        <!-- configChanges : une rotation ne recrée pas l'écran, ni ne coupe la lecture. -->
+        <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTop"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>

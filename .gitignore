@@ -1,0 +1,12 @@
+.gradle/
+.kotlin/
+build/
+/local.properties
+.idea/
+*.iml
+.DS_Store
+# Les worktrees de Claude Code, rangés sous le dépôt.
+/.claude/
+# La clé de signature du projet : la release la restaure depuis le secret
+# ANDROID_KEYSTORE_BASE64, elle n'est jamais versionnée.
+/app/debug.keystore
