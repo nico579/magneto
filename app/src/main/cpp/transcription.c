@@ -9,6 +9,7 @@
 //   lit son rappel d'abandon depuis ses fils de calcul, où JNIEnv n'est pas
 //   utilisable.
 
+#include <android/log.h>
 #include <jni.h>
 #include <stdatomic.h>
 #include <stdbool.h>
@@ -17,6 +18,18 @@
 #include "whisper.h"
 
 static atomic_bool annule = false;
+
+// whisper.cpp et ggml écrivent sur stderr, qu'Android jette : on les envoie
+// dans logcat (étiquette « whisper »), pour savoir pourquoi un modèle ne se
+// charge pas sur un téléphone donné.
+static void vers_logcat(enum ggml_log_level niveau, const char *texte, void *donnees) {
+    (void) donnees;
+    int priorite = niveau == GGML_LOG_LEVEL_ERROR ? ANDROID_LOG_ERROR
+                 : niveau == GGML_LOG_LEVEL_WARN ? ANDROID_LOG_WARN
+                 : niveau == GGML_LOG_LEVEL_DEBUG ? ANDROID_LOG_DEBUG
+                 : ANDROID_LOG_INFO;
+    __android_log_write(priorite, "whisper", texte);
+}
 
 struct suivi {
     JNIEnv *env;
@@ -40,6 +53,7 @@ static bool sur_abandon(void *donnees) {
 JNIEXPORT jlong JNICALL
 Java_io_github_nico579_magneto_Whisper_charger(JNIEnv *env, jclass classe, jstring chemin) {
     (void) classe;
+    whisper_log_set(vers_logcat, NULL);
     const char *c = (*env)->GetStringUTFChars(env, chemin, NULL);
     struct whisper_context_params params = whisper_context_default_params();
     params.use_gpu = false;
