@@ -7,6 +7,12 @@ name: Android
 
 on:
   pull_request:
+  # Aussi après chaque fusion : setup-gradle n'écrit son cache que depuis la
+  # branche par défaut. Sans ce passage sur main, le cache restait vide, chaque
+  # PR retéléchargeait tout depuis Maven Central, qui répondait « 429 Too Many
+  # Requests » (deux échecs le 2026-12-04).
+  push:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
