@@ -26,9 +26,10 @@ enregistrements sont conservés.
 
 ## Ce qu'elle fait
 
-- Enregistrer, mettre en pause, reprendre, arrêter. La prise continue écran
-  éteint ou dans une autre application : une notification l'indique, avec sa
-  durée et les boutons Pause et Arrêter.
+- Enregistrer, mettre en pause, reprendre, arrêter. Pendant une prise, l'écran
+  reste allumé. Si on l'éteint d'un appui sur le bouton du téléphone, ou qu'on
+  passe à une autre application, la prise continue : une notification
+  l'indique, avec sa durée et les boutons Pause et Arrêter.
 - Un vumètre pour voir le niveau du micro, gradué en décibels comme celui d'un
   vrai magnétophone, et un chronomètre qui clignote en pause.
 - Les prises sont nommées par leur date et leur heure (`2026-12-04 14.32.05`),

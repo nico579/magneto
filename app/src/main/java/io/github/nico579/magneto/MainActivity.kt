@@ -76,8 +76,8 @@ class MainActivity : Activity() {
     private lateinit var zonePrivee: LinearLayout
     private lateinit var texteVerrouille: TextView
     private lateinit var boutonMenuGeneral: View
-    /** Vrai quand l'écran s'affiche par-dessus le verrouillage, pendant une prise. */
-    private var surVerrouillage = false
+    /** Vrai pendant une prise : l'écran reste allumé et s'affiche par-dessus le verrouillage. */
+    private var modePrise = false
     /** Vrai quand le téléphone est verrouillé : les prises et le menu sont cachés. */
     private var masque = false
 
@@ -283,16 +283,21 @@ class MainActivity : Activity() {
     }
 
     /**
-     * Pendant une prise, l'écran s'affiche par-dessus le verrouillage, comme
-     * celui d'un appel : en rallumant le téléphone, on voit le chronomètre et
-     * l'on peut mettre en pause ou arrêter sans déverrouiller. Mais tant que le
-     * téléphone est verrouillé, les prises et le menu sont cachés : personne ne
-     * doit pouvoir les écouter, les partager ou les supprimer sans le code.
+     * Pendant une prise, l'écran reste allumé : le chronomètre et le vumètre
+     * restent sous les yeux, au lieu qu'Android baisse puis éteigne l'écran au
+     * bout de son délai de veille. Le bouton marche-arrêt l'éteint toujours, et
+     * la prise continue. Rallumé, l'écran s'affiche alors par-dessus le
+     * verrouillage, comme celui d'un appel : on voit le chronomètre et l'on peut
+     * mettre en pause ou arrêter sans déverrouiller. Mais tant que le téléphone
+     * est verrouillé, les prises et le menu sont cachés : personne ne doit
+     * pouvoir les écouter, les partager ou les supprimer sans le code.
      */
     private fun majVerrouillage() {
         val prise = Magnetophone.etat != Magnetophone.Etat.ARRETE
-        if (prise != surVerrouillage) {
-            surVerrouillage = prise
+        if (prise != modePrise) {
+            modePrise = prise
+            if (prise) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+            else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
             if (Build.VERSION.SDK_INT >= 27) setShowWhenLocked(prise) else drapeauVerrouillage(prise)
         }
         val verrouille = getSystemService(KeyguardManager::class.java).isKeyguardLocked
