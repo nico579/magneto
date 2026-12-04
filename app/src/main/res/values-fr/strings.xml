@@ -38,6 +38,7 @@
     <string name="maj_titre">Mise à jour</string>
     <string name="maj_verifier">Vérifier les mises à jour</string>
     <string name="maj_verification">Recherche d’une mise à jour…</string>
+    <string name="maj_essai">Cette version d’essai ne se met pas à jour depuis GitHub : installez pour cela l’application publiée.</string>
     <string name="maj_a_jour">magneto %1$s est à jour.</string>
     <string name="maj_disponible">magneto %1$s est disponible (installée : %2$s, téléchargement de %3$s). L’installer maintenant ? Vos enregistrements sont gardés.</string>
     <string name="maj_installer">Installer</string>
