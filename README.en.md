@@ -24,9 +24,10 @@ to the Android installer. Your recordings are kept.
 
 ## What it does
 
-- Record, pause, resume, stop. The screen stays on while recording. Turn it
-  off with the power button, or switch to another app, and recording goes on;
-  a notification shows it, with its duration and Pause and Stop buttons.
+- Record, pause, resume, stop. The screen stays on while recording, and
+  sleeps as usual while paused. Turn it off with the power button, or switch
+  to another app, and recording goes on; a notification shows it, with its
+  duration and Pause and Stop buttons.
 - A level meter graduated in decibels, like a real tape recorder, and a timer
   that blinks while paused.
 - Recordings are named after their date and time (`2026-12-04 14.32.05`), so

@@ -76,8 +76,10 @@ class MainActivity : Activity() {
     private lateinit var zonePrivee: LinearLayout
     private lateinit var texteVerrouille: TextView
     private lateinit var boutonMenuGeneral: View
-    /** Vrai pendant une prise : l'écran reste allumé et s'affiche par-dessus le verrouillage. */
+    /** Vrai pendant une prise, pause comprise : l'écran s'affiche par-dessus le verrouillage. */
     private var modePrise = false
+    /** Vrai pendant que ça enregistre, pas en pause : l'écran reste allumé. */
+    private var ecranAllume = false
     /** Vrai quand le téléphone est verrouillé : les prises et le menu sont cachés. */
     private var masque = false
 
@@ -283,21 +285,29 @@ class MainActivity : Activity() {
     }
 
     /**
-     * Pendant une prise, l'écran reste allumé : le chronomètre et le vumètre
-     * restent sous les yeux, au lieu qu'Android baisse puis éteigne l'écran au
-     * bout de son délai de veille. Le bouton marche-arrêt l'éteint toujours, et
-     * la prise continue. Rallumé, l'écran s'affiche alors par-dessus le
-     * verrouillage, comme celui d'un appel : on voit le chronomètre et l'on peut
-     * mettre en pause ou arrêter sans déverrouiller. Mais tant que le téléphone
-     * est verrouillé, les prises et le menu sont cachés : personne ne doit
-     * pouvoir les écouter, les partager ou les supprimer sans le code.
+     * Tant que ça enregistre, l'écran reste allumé : le chronomètre et le
+     * vumètre restent sous les yeux, au lieu qu'Android baisse puis éteigne
+     * l'écran au bout de son délai de veille. En pause, plus rien ne bouge :
+     * l'écran se met en veille comme d'habitude. Le bouton marche-arrêt
+     * l'éteint toujours, et la prise continue.
+     *
+     * Pendant toute la prise, pause comprise, l'écran rallumé s'affiche
+     * par-dessus le verrouillage, comme celui d'un appel : on voit le
+     * chronomètre et l'on peut reprendre ou arrêter sans déverrouiller. Mais
+     * tant que le téléphone est verrouillé, les prises et le menu sont cachés :
+     * personne ne doit pouvoir les écouter, les partager ou les supprimer sans
+     * le code.
      */
     private fun majVerrouillage() {
+        val enregistre = Magnetophone.etat == Magnetophone.Etat.ENREGISTRE
+        if (enregistre != ecranAllume) {
+            ecranAllume = enregistre
+            if (enregistre) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+            else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        }
         val prise = Magnetophone.etat != Magnetophone.Etat.ARRETE
         if (prise != modePrise) {
             modePrise = prise
-            if (prise) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-            else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
             if (Build.VERSION.SDK_INT >= 27) setShowWhenLocked(prise) else drapeauVerrouillage(prise)
         }
         val verrouille = getSystemService(KeyguardManager::class.java).isKeyguardLocked
