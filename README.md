@@ -62,9 +62,11 @@ plusieurs : elles attendent leur tour. Le texte est rangé à côté de la prise
 dans un fichier `.txt` du même nom qui la suit quand on la renomme ou la
 supprime. « Voir la transcription » l'affiche, le copie ou le partage.
 
-Whisper reçoit la langue du téléphone. Le son lui est donné par tranches de
-5 minutes, pour tenir dans la mémoire d'un téléphone : un mot à cheval sur
-deux tranches peut être mal reconnu, au plus une fois toutes les 5 minutes.
+Whisper reçoit la langue du téléphone. Le son lui est donné par tranches
+d'environ 5 minutes, pour tenir dans la mémoire d'un téléphone, et chaque
+tranche se coupe dans une pause, pour ne pas trancher un mot en deux. Il faut
+compter à peu près la moitié de la durée de la prise : sur un Moto G8 Power,
+5 min 40 s de parole se transcrivent en moins de 3 minutes.
 
 ## Où sont les enregistrements
 

@@ -55,7 +55,7 @@ class ServiceTranscription : Service() {
         private const val CHEMIN = "chemin"
         private const val CANAL = "transcription"
         private const val NOTIFICATION = 2
-        /** Cinq minutes à 16 kHz : 19 Mo par tranche, une coupure de mot possible toutes les cinq minutes. */
+        /** Cinq minutes à 16 kHz : 19 Mo par tranche, coupée dans une pause (pointDeCoupe). */
         private const val TRANCHE = 5 * 60 * DecodeurAudio.DEBIT
 
         fun ajouter(context: Context, prise: File) =

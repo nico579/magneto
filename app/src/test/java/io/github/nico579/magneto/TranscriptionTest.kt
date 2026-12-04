@@ -81,4 +81,35 @@ class TranscriptionTest {
         assertTrue(Regex("[0-9a-f]{64}").matches(Modele.SHA256))
         assertFalse("pas la branche mouvante main", Modele.URL_MODELE.contains("/resolve/main/"))
     }
+
+    /** De la « parole » à 16 kHz : une sinusoïde de 220 Hz, muette sur les intervalles donnés. */
+    private fun parole(secondes: Int, vararg silences: IntRange): FloatArray {
+        val son = FloatArray(secondes * 16_000) { (0.5 * sin(2 * PI * 220 * it / 16_000)).toFloat() }
+        for (s in silences) for (i in s) son[i] = 0f
+        return son
+    }
+
+    @Test fun la_tranche_se_coupe_dans_une_pause() {
+        val pause = 25 * 16_000 until 25 * 16_000 + 4_800 // 300 ms, à 25 s
+        val coupe = pointDeCoupe(parole(30, pause))
+        assertTrue("coupe à $coupe", coupe in pause)
+    }
+
+    @Test fun le_silence_d_une_consonne_ne_trompe_pas_la_coupe() {
+        // 60 ms muettes au milieu d'un mot (un « t »), puis une vraie pause de 250 ms.
+        val consonne = 22 * 16_000 until 22 * 16_000 + 960
+        val pause = 27 * 16_000 until 27 * 16_000 + 4_000
+        val coupe = pointDeCoupe(parole(30, consonne, pause))
+        assertTrue("coupe à $coupe", coupe in pause)
+    }
+
+    @Test fun la_coupe_reste_dans_les_dix_dernieres_secondes() {
+        // Une pause plus ancienne ne compte pas : la tranche ne raccourcit jamais de plus de 10 s.
+        val coupe = pointDeCoupe(parole(30, 5 * 16_000 until 6 * 16_000))
+        assertTrue("coupe à $coupe", coupe in 20 * 16_000..30 * 16_000)
+    }
+
+    @Test fun un_son_trop_court_ne_se_coupe_pas() {
+        assertEquals(1_000, pointDeCoupe(FloatArray(1_000)))
+    }
 }

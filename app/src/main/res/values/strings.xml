@@ -45,7 +45,7 @@
     <string name="transcription_indisponible">Transcription is not available on this phone’s processor.</string>
     <string name="transcription_illisible">This recording cannot be decoded for transcription.</string>
     <string name="transcription_echec">Transcription failed.</string>
-    <string name="modele_question">Transcription runs entirely on the phone, with Whisper. Its model (%1$s) is downloaded once from Hugging Face; Wi-Fi is better. On an average phone, transcribing takes about as long as the recording.</string>
+    <string name="modele_question">Transcription runs entirely on the phone, with Whisper. Its model (%1$s) is downloaded once from Hugging Face; Wi-Fi is better. On an ordinary phone, transcribing takes about half as long as the recording.</string>
     <string name="modele_telechargement">Downloading the transcription model</string>
     <string name="modele_corrompu">Transcription model incomplete or corrupted: it will be downloaded again.</string>
     <string name="modele_indisponible">Cannot download the transcription model. Check the connection.</string>

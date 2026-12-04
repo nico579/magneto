@@ -44,7 +44,7 @@
     <string name="transcription_indisponible">La transcription n’est pas disponible pour le processeur de ce téléphone.</string>
     <string name="transcription_illisible">Cet enregistrement ne peut pas être décodé pour la transcription.</string>
     <string name="transcription_echec">La transcription a échoué.</string>
-    <string name="modele_question">La transcription se fait entièrement sur le téléphone, avec Whisper. Son modèle (%1$s) se télécharge une seule fois depuis Hugging Face ; le Wi-Fi est préférable. Sur un téléphone moyen, transcrire prend à peu près la durée de l’enregistrement.</string>
+    <string name="modele_question">La transcription se fait entièrement sur le téléphone, avec Whisper. Son modèle (%1$s) se télécharge une seule fois depuis Hugging Face ; le Wi-Fi est préférable. Sur un téléphone ordinaire, transcrire prend environ la moitié de la durée de l’enregistrement.</string>
     <string name="modele_telechargement">Téléchargement du modèle de transcription</string>
     <string name="modele_corrompu">Modèle de transcription incomplet ou corrompu : il sera téléchargé de nouveau.</string>
     <string name="modele_indisponible">Impossible de télécharger le modèle de transcription. Vérifiez la connexion.</string>

@@ -48,6 +48,37 @@ class Reechantillonneur(private val entree: Int, private val sortie: Int) {
 }
 
 /**
+ * Où couper le son sans trancher un mot : au milieu du passage le plus calme,
+ * long de `largeur` trames de `trame` échantillons, parmi les `fenetre` derniers
+ * échantillons. Dix trames de 20 ms font 200 ms : une pause de cette longueur se
+ * trouve presque toujours en dix secondes de parole, alors qu'une trame seule
+ * tomberait volontiers dans le silence d'un « p » ou d'un « t », au milieu du
+ * mot. Un son trop court pour un tel passage n'est pas coupé.
+ */
+fun pointDeCoupe(son: FloatArray, fenetre: Int = 10 * DecodeurAudio.DEBIT,
+                 trame: Int = DecodeurAudio.DEBIT / 50, largeur: Int = 10): Int {
+    val debut = maxOf(0, son.size - fenetre)
+    val trames = (son.size - debut) / trame
+    if (trames < largeur) return son.size
+    val energie = DoubleArray(trames) { t ->
+        var s = 0.0
+        for (i in debut + t * trame until debut + (t + 1) * trame) s += son[i].toDouble() * son[i]
+        s
+    }
+    var premiere = 0
+    var plusCalme = Double.MAX_VALUE
+    for (p in 0..trames - largeur) {
+        var s = 0.0
+        for (t in p until p + largeur) s += energie[t]
+        if (s < plusCalme) {
+            plusCalme = s
+            premiere = p
+        }
+    }
+    return debut + premiere * trame + largeur * trame / 2
+}
+
+/**
  * Le son d'une prise, décodé par l'Android (MediaExtractor et MediaCodec),
  * ramené en mono et à 16 kHz, et rendu par tranches : une heure entière
  * pèserait 230 Mo en mémoire.
@@ -83,7 +114,11 @@ class DecodeurAudio(fichier: File) : Closeable {
         codec.start()
     }
 
-    /** La tranche suivante, d'au plus max échantillons à 16 kHz, ou null à la fin du fichier. */
+    /**
+     * La tranche suivante, d'au plus max échantillons à 16 kHz, ou null à la fin
+     * du fichier. Une tranche pleine se coupe dans une pause (pointDeCoupe) : le
+     * son d'après passe en tête de la suivante, aucun mot n'est tranché en deux.
+     */
     fun lire(max: Int): FloatArray? {
         val tranche = FloatArrayBuilder(max)
         tranche.ajouter(enAttente, 0, enAttente.size)
@@ -124,7 +159,13 @@ class DecodeurAudio(fichier: File) : Closeable {
                 }
             }
         }
-        return if (tranche.taille == 0 && finSortie) null else tranche.tableau()
+        if (tranche.taille == 0 && finSortie) return null
+        val son = tranche.tableau()
+        // Rien derrière : la fin du fichier, à garder entière.
+        if (son.size < max || (finSortie && enAttente.isEmpty())) return son
+        val coupe = pointDeCoupe(son)
+        enAttente = son.copyOfRange(coupe, son.size) + enAttente
+        return son.copyOf(coupe)
     }
 
     private fun nourrir() {

@@ -59,9 +59,10 @@ they wait their turn. The text is stored next to the recording, in a `.txt`
 file of the same name that follows it when you rename or delete it. "Show
 transcription" displays, copies or shares it.
 
-Whisper is given the phone's language. Sound is fed to it in 5-minute slices,
-to fit in a phone's memory: a word straddling two slices may be misheard, at
-most once every 5 minutes.
+Whisper is given the phone's language. Sound is fed to it in slices of about
+5 minutes, to fit in a phone's memory, each cut in a pause so that no word is
+split in two. Expect about half the recording's length: on a Moto G8 Power,
+5 min 40 s of speech are transcribed in under 3 minutes.
 
 ## Where recordings live
 
