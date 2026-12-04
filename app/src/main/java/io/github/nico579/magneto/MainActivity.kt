@@ -3,6 +3,7 @@ package io.github.nico579.magneto
 import android.Manifest
 import android.app.Activity
 import android.app.AlertDialog
+import android.app.KeyguardManager
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Color
@@ -22,6 +23,7 @@ import android.text.format.Formatter
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
+import android.view.WindowManager
 import android.widget.BaseAdapter
 import android.widget.EditText
 import android.widget.FrameLayout
@@ -68,6 +70,13 @@ class MainActivity : Activity() {
     private lateinit var lecteurTemps: TextView
     private lateinit var lecteurPosition: SeekBar
     private lateinit var boutonLecture: BoutonRond
+    private lateinit var zonePrivee: LinearLayout
+    private lateinit var texteVerrouille: TextView
+    private lateinit var boutonMenuGeneral: View
+    /** Vrai quand l'écran s'affiche par-dessus le verrouillage, pendant une prise. */
+    private var surVerrouillage = false
+    /** Vrai quand le téléphone est verrouillé : les prises et le menu sont cachés. */
+    private var masque = false
 
     private val principal = Handler(Looper.getMainLooper())
     private val calculs = Executors.newSingleThreadExecutor()
@@ -111,7 +120,8 @@ class MainActivity : Activity() {
         val entete = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
         entete.addView(texte(getString(R.string.app_name), 22f, TEXTE).apply { typeface = Typeface.DEFAULT_BOLD },
             LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-        entete.addView(boutonMenu { menuGeneral(it) }, LinearLayout.LayoutParams(dp(48), dp(48)))
+        boutonMenuGeneral = boutonMenu { menuGeneral(it) }
+        entete.addView(boutonMenuGeneral, LinearLayout.LayoutParams(dp(48), dp(48)))
         racine.addView(entete)
 
         chrono = texte("0:00", 64f, TEXTE).apply {
@@ -138,7 +148,9 @@ class MainActivity : Activity() {
         racine.addView(commandes, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
             .apply { topMargin = dp(20) })
 
-        racine.addView(texte(getString(R.string.enregistrements), 14f, GRIS).apply { typeface = Typeface.DEFAULT_BOLD },
+        // Les prises, cachées tant que le téléphone est verrouillé (voir majVerrouillage).
+        zonePrivee = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        zonePrivee.addView(texte(getString(R.string.enregistrements), 14f, GRIS).apply { typeface = Typeface.DEFAULT_BOLD },
             LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
                 .apply { setMargins(0, dp(24), 0, dp(4)) })
         val zoneListe = FrameLayout(this)
@@ -153,7 +165,14 @@ class MainActivity : Activity() {
         liste.setOnItemClickListener { _, _, position, _ -> lire(prises[position]) }
         zoneListe.addView(liste)
         zoneListe.addView(vide)
-        racine.addView(zoneListe, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
+        zonePrivee.addView(zoneListe, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
+        racine.addView(zonePrivee, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
+        texteVerrouille = texte(getString(R.string.verrouille), 14f, GRIS).apply {
+            gravity = Gravity.CENTER
+            setPadding(dp(24), dp(32), dp(24), dp(24))
+            visibility = View.GONE
+        }
+        racine.addView(texteVerrouille, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
 
         barreLecteur = construireLecteur()
         racine.addView(barreLecteur)
@@ -243,6 +262,8 @@ class MainActivity : Activity() {
             if (Magnetophone.etat == Magnetophone.Etat.ENREGISTRE)
                 vumetre.mesurer(Enregistrements.niveau(Magnetophone.amplitude()))
             majPosition()
+            // Le déverrouillage ne prévient pas l'écran affiché par-dessus : on le guette ici.
+            majVerrouillage()
             if (Magnetophone.etat != Magnetophone.Etat.ARRETE || lecteur?.isPlaying == true) principal.postDelayed(this, 50)
         }
     }
@@ -252,9 +273,40 @@ class MainActivity : Activity() {
         principal.post(tic)
     }
 
+    /**
+     * Pendant une prise, l'écran s'affiche par-dessus le verrouillage, comme
+     * celui d'un appel : en rallumant le téléphone, on voit le chronomètre et
+     * l'on peut mettre en pause ou arrêter sans déverrouiller. Mais tant que le
+     * téléphone est verrouillé, les prises et le menu sont cachés : personne ne
+     * doit pouvoir les écouter, les partager ou les supprimer sans le code.
+     */
+    private fun majVerrouillage() {
+        val prise = Magnetophone.etat != Magnetophone.Etat.ARRETE
+        if (prise != surVerrouillage) {
+            surVerrouillage = prise
+            if (Build.VERSION.SDK_INT >= 27) setShowWhenLocked(prise) else drapeauVerrouillage(prise)
+        }
+        val verrouille = getSystemService(KeyguardManager::class.java).isKeyguardLocked
+        if (verrouille != masque) {
+            masque = verrouille
+            zonePrivee.visibility = if (masque) View.GONE else View.VISIBLE
+            texteVerrouille.visibility = if (masque) View.VISIBLE else View.GONE
+            boutonMenuGeneral.visibility = if (masque) View.INVISIBLE else View.VISIBLE
+            majLecteur()
+        }
+    }
+
+    /** Android 8.0 seul : setShowWhenLocked n'existe qu'à partir de 8.1. */
+    @Suppress("DEPRECATION")
+    private fun drapeauVerrouillage(actif: Boolean) {
+        if (actif) window.addFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED)
+        else window.clearFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED)
+    }
+
     // --- Enregistrement ---
 
     private fun majEtat() {
+        majVerrouillage()
         val e = Magnetophone.etat
         Magnetophone.erreur?.let {
             message = texte(it)
@@ -535,7 +587,7 @@ class MainActivity : Activity() {
 
     private fun majLecteur() {
         val mp = lecteur
-        barreLecteur.visibility = if (mp == null) View.GONE else View.VISIBLE
+        barreLecteur.visibility = if (mp == null || masque) View.GONE else View.VISIBLE
         if (mp != null) {
             lecteurNom.text = enLecture?.nameWithoutExtension
             lecteurPosition.max = mp.duration

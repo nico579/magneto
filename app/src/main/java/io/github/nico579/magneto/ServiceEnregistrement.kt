@@ -25,7 +25,10 @@ class ServiceEnregistrement : Service() {
         private const val PAUSE = "pause"
         private const val REPRENDRE = "reprendre"
         private const val ARRETER = "arreter"
-        private const val CANAL = "enregistrement"
+        // Un canal ne change plus d'importance une fois créé : la 0.1.0 avait
+        // « enregistrement » en importance basse, d'où un nouveau nom.
+        private const val CANAL = "prise"
+        private const val ANCIEN_CANAL = "enregistrement"
         private const val NOTIFICATION = 1
 
         /** Depuis l'écran, au premier plan : seul moment où Android permet d'ouvrir le micro en service. */
@@ -82,8 +85,18 @@ class ServiceEnregistrement : Service() {
 
     private fun premierPlan() {
         val gestionnaire = getSystemService(NotificationManager::class.java)
+        // Importance normale, mais sans son ni vibration : en importance basse,
+        // Android range la notification parmi les « silencieuses », sans icône
+        // dans la barre d'état et masquée sur l'écran de verrouillage. Après la
+        // mise en veille, plus rien ne montrait que la prise tournait.
+        gestionnaire.deleteNotificationChannel(ANCIEN_CANAL)
         gestionnaire.createNotificationChannel(
-            NotificationChannel(CANAL, getString(R.string.canal_enregistrement), NotificationManager.IMPORTANCE_LOW))
+            NotificationChannel(CANAL, getString(R.string.canal_enregistrement), NotificationManager.IMPORTANCE_DEFAULT).apply {
+                setSound(null, null)
+                enableVibration(false)
+                setShowBadge(false)
+                lockscreenVisibility = Notification.VISIBILITY_PUBLIC
+            })
         if (Build.VERSION.SDK_INT >= 29)
             startForeground(NOTIFICATION, notification(), ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE)
         else startForeground(NOTIFICATION, notification())
