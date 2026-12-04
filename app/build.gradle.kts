@@ -19,6 +19,26 @@ android {
         targetSdk = 36
         versionCode = codeMagneto
         versionName = versionMagneto
+        // La transcription (whisper.cpp) est du code natif, compilé pour les
+        // processeurs ARM des téléphones : 64 bits, et 32 bits pour les anciens.
+        // Pas de x86 : seuls les émulateurs en ont besoin.
+        ndk {
+            abiFilters += listOf("arm64-v8a", "armeabi-v7a")
+        }
+        externalNativeBuild {
+            cmake {
+                // Optimisé même pour l'APK d'essai : en -O0, Whisper serait des dizaines de fois plus lent.
+                arguments += "-DCMAKE_BUILD_TYPE=Release"
+            }
+        }
+    }
+    // Le NDK et CMake épinglés : Gradle les installe d'eux-mêmes s'ils manquent (CI comprise).
+    ndkVersion = "28.2.13676358"
+    externalNativeBuild {
+        cmake {
+            path = file("src/main/cpp/CMakeLists.txt")
+            version = "3.22.1"
+        }
     }
     // Comme hike2gpx et gpx2elev : la release restaure la clé du projet
     // (secret ANDROID_KEYSTORE_BASE64) sous app/debug.keystore. Une clé stable,

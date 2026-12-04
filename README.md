@@ -7,8 +7,10 @@ rouge pour enregistrer, un bouton pour mettre en pause, et la liste des prises
 en dessous. On touche une prise, elle se lit.
 
 L'application ne demande rien d'autre que le micro, ne crée pas de compte et
-n'envoie rien nulle part. Sa seule connexion est celle qui vérifie, au
-lancement, si une nouvelle version est publiée ici.
+n'envoie rien nulle part : même la transcription se fait sur le téléphone.
+Elle ne se connecte que pour deux choses : vérifier au lancement si une
+nouvelle version est publiée ici, et télécharger une fois le modèle de
+transcription, si l'on s'en sert.
 
 ## Installer
 
@@ -34,10 +36,35 @@ enregistrements sont conservés.
 - Écouter une prise, avancer ou reculer dans la barre de lecture.
 - Partager une prise (messagerie, courriel, Drive...) ou l'enregistrer ailleurs
   avec « Enregistrer sous… », supprimer.
+- Transcrire une prise en texte, sur le téléphone même.
 
 Le son est enregistré en AAC à 128 kbit/s, 44,1 kHz, mono, dans un fichier
 `.m4a` que lit n'importe quel téléphone, PC ou Mac. Une heure de prise pèse
 environ 58 Mo.
+
+## La transcription
+
+Le menu ⋮ d'une prise propose « Transcrire ». La parole y est reconnue par
+[Whisper](https://github.com/openai/whisper), le modèle de reconnaissance
+vocale d'OpenAI, que [whisper.cpp](https://github.com/ggml-org/whisper.cpp)
+fait tourner sur le processeur du téléphone. Le son ne quitte pas le
+téléphone, et la transcription marche en mode avion.
+
+Il faut d'abord le modèle : 60 Mo (le modèle « base », quantifié), téléchargés
+une seule fois depuis le dépôt de whisper.cpp sur Hugging Face. Le fichier est
+épinglé à une révision précise du dépôt et contrôlé par son empreinte SHA-256
+avant de servir. Le menu général permet de le supprimer pour rendre la place ;
+il se télécharge de nouveau à la transcription suivante.
+
+La transcription tourne en arrière-plan, écran éteint compris, avec une
+notification qui montre l'avancement et permet d'annuler. On peut en lancer
+plusieurs : elles attendent leur tour. Le texte est rangé à côté de la prise,
+dans un fichier `.txt` du même nom qui la suit quand on la renomme ou la
+supprime. « Voir la transcription » l'affiche, le copie ou le partage.
+
+Whisper reçoit la langue du téléphone. Le son lui est donné par tranches de
+5 minutes, pour tenir dans la mémoire d'un téléphone : un mot à cheval sur
+deux tranches peut être mal reconnu, au plus une fois toutes les 5 minutes.
 
 ## Où sont les enregistrements
 
@@ -50,11 +77,15 @@ ailleurs avant.
 ## Construire
 
 ```
+git clone --recursive https://github.com/nico579/magneto.git
+cd magneto
 ./gradlew :app:testDebugUnitTest :app:assembleDebug
 ```
 
 Il faut un JDK 17 ou plus (celui d'Android Studio convient) et le SDK Android.
-L'APK de débogage s'appelle « magneto (essai) » et s'installe à côté de la
+whisper.cpp est un sous-module git, d'où `--recursive` (dans un clone qui
+existe déjà : `git submodule update --init`) ; Gradle le compile avec le NDK
+et CMake, qu'il installe lui-même s'ils manquent au SDK. L'APK de débogage s'appelle « magneto (essai) » et s'installe à côté de la
 version publiée, sans la remplacer.
 
 Chaque pull request passe par le workflow Android (tests, lint, APK). Une
@@ -64,4 +95,5 @@ workflow Release signe l'APK de la clé du projet et le joint à la release.
 
 ## Licence
 
-GPL v3, voir [LICENSE](LICENSE).
+GPL v3, voir [LICENSE](LICENSE). whisper.cpp, compilé dans l'application, est
+sous licence MIT, comme le modèle Whisper.

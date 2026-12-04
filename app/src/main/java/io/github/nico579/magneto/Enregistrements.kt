@@ -47,16 +47,30 @@ object Enregistrements {
         return nom
     }
 
-    /** Renomme la prise ; refuse un nom invalide ou déjà pris par une autre prise. */
+    /** La transcription d'une prise : le même nom en .txt, à côté d'elle. */
+    fun transcription(fichier: File) = File(fichier.parentFile, "${fichier.nameWithoutExtension}.txt")
+
+    /** Renomme la prise, et sa transcription avec elle ; refuse un nom invalide ou déjà pris par une autre prise. */
     fun renommer(fichier: File, saisi: String): File {
         val nom = nomValide(saisi) ?: throw ErreurTexte(R.string.nom_invalide)
         val cible = File(fichier.parentFile, "$nom.$EXTENSION")
         if (cible == fichier) return fichier
         // Sur un système insensible à la casse, « Note » et « note » sont le même fichier.
         if (cible.exists() && !cible.name.equals(fichier.name, ignoreCase = true)) throw ErreurTexte(R.string.nom_existe, listOf(nom))
+        val texte = transcription(fichier)
         if (!fichier.renameTo(cible)) throw ErreurTexte(R.string.nom_impossible)
+        if (texte.exists()) texte.renameTo(transcription(cible))
         return cible
     }
+
+    /** Supprime la prise et sa transcription. */
+    fun supprimer(fichier: File) {
+        fichier.delete()
+        transcription(fichier).delete()
+    }
+
+    /** La langue à demander à Whisper : celle du téléphone (« fr »), que whisper.cpp remplace par « auto » s'il ne la connaît pas. */
+    fun langue(locale: Locale = Locale.getDefault()): String = locale.language.ifEmpty { "auto" }
 
     /** Une durée lisible : « 0:07 », « 12:34 », « 1:02:03 ». */
     fun duree(millis: Long): String {

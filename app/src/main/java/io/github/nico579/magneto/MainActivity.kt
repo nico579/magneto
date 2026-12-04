@@ -4,6 +4,8 @@ import android.Manifest
 import android.app.Activity
 import android.app.AlertDialog
 import android.app.KeyguardManager
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Color
@@ -31,6 +33,7 @@ import android.widget.LinearLayout
 import android.widget.ListView
 import android.widget.PopupMenu
 import android.widget.ProgressBar
+import android.widget.ScrollView
 import android.widget.SeekBar
 import android.widget.TextView
 import android.widget.Toast
@@ -236,8 +239,10 @@ class MainActivity : Activity() {
     override fun onResume() {
         super.onResume()
         Magnetophone.ecouteur = { majEtat() }
+        Transcriptions.ecouteur = { majTranscriptions() }
         majEtat()
         rafraichir()
+        majTranscriptions()
         if (attenteAutorisation) {
             attenteAutorisation = false
             if (packageManager.canRequestPackageInstalls()) installerMaj()
@@ -247,6 +252,7 @@ class MainActivity : Activity() {
 
     override fun onPause() {
         Magnetophone.ecouteur = null
+        Transcriptions.ecouteur = null
         principal.removeCallbacks(tic)
         super.onPause()
     }
@@ -429,10 +435,11 @@ class MainActivity : Activity() {
             val nom = ligne.getChildAt(0) as LinearLayout
             (nom.getChildAt(0) as TextView).text = f.nameWithoutExtension
             val duree = dureeDe(f)?.takeIf { it >= 0 }?.let { Enregistrements.duree(it) } ?: "…"
-            (nom.getChildAt(1) as TextView).text = listOf(duree,
+            (nom.getChildAt(1) as TextView).text = listOfNotNull(duree,
                 Formatter.formatShortFileSize(this@MainActivity, f.length()),
                 DateUtils.formatDateTime(this@MainActivity, f.lastModified(),
-                    DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_TIME or DateUtils.FORMAT_ABBREV_MONTH)
+                    DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_TIME or DateUtils.FORMAT_ABBREV_MONTH),
+                etatTranscription(f)
             ).joinToString("  ·  ")
             ligne.setBackgroundColor(if (f == enLecture) 0xff1e2a30.toInt() else Color.TRANSPARENT)
             ligne.getChildAt(1).setOnClickListener { menuPrise(it, f) }
@@ -454,22 +461,102 @@ class MainActivity : Activity() {
         }
     }
 
+    /** Ce que la ligne dit de la transcription : avancement, attente, ou « texte » quand elle existe. */
+    private fun etatTranscription(f: File): String? = when {
+        f == Transcriptions.enCours -> getString(
+            if (Transcriptions.etape == Transcriptions.Etape.MODELE) R.string.ligne_modele else R.string.ligne_transcription,
+            Transcriptions.pourcent)
+        f in Transcriptions.attente -> getString(R.string.ligne_attente)
+        Enregistrements.transcription(f).exists() -> getString(R.string.ligne_texte)
+        else -> null
+    }
+
     private fun menuPrise(ancre: View, f: File) {
+        val occupee = Transcriptions.concerne(f)
+        val texte = Enregistrements.transcription(f).exists()
         PopupMenu(this, ancre).apply {
-            menu.add(0, 1, 0, R.string.partager)
-            menu.add(0, 2, 1, R.string.exporter)
-            menu.add(0, 3, 2, R.string.renommer)
-            menu.add(0, 4, 3, R.string.supprimer)
+            when {
+                occupee -> menu.add(0, 7, 0, R.string.transcription_annuler)
+                texte -> menu.add(0, 6, 0, R.string.transcription_voir)
+                else -> menu.add(0, 5, 0, R.string.transcrire)
+            }
+            menu.add(0, 1, 1, R.string.partager)
+            menu.add(0, 2, 2, R.string.exporter)
+            // Pas de renommage ni de suppression pendant que Whisper lit le fichier.
+            if (!occupee) {
+                menu.add(0, 3, 3, R.string.renommer)
+                menu.add(0, 4, 4, R.string.supprimer)
+            }
             setOnMenuItemClickListener {
                 when (it.itemId) {
                     1 -> partager(f)
                     2 -> exporter(f)
                     3 -> renommer(f)
                     4 -> supprimer(f)
+                    5 -> transcrire(f)
+                    6 -> voirTranscription(f)
+                    7 -> ServiceTranscription.annuler(this@MainActivity, f)
                 }
                 true
             }
         }.show()
+    }
+
+    // --- Transcription ---
+
+    private fun majTranscriptions() {
+        Transcriptions.erreur?.let {
+            Transcriptions.erreur = null
+            Toast.makeText(this, texte(it), Toast.LENGTH_LONG).show()
+        }
+        adaptateur.notifyDataSetChanged()
+    }
+
+    /** La première fois, le modèle (60 Mo) se télécharge : on le dit avant. */
+    private fun transcrire(f: File) {
+        if (!Whisper.disponible) {
+            Toast.makeText(this, R.string.transcription_indisponible, Toast.LENGTH_LONG).show()
+            return
+        }
+        if (Modele.present(this)) {
+            ServiceTranscription.ajouter(this, f)
+            return
+        }
+        AlertDialog.Builder(this)
+            .setTitle(R.string.transcrire)
+            .setMessage(getString(R.string.modele_question, Formatter.formatShortFileSize(this, Modele.OCTETS)))
+            .setPositiveButton(R.string.telecharger) { _, _ -> ServiceTranscription.ajouter(this, f) }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
+
+    private fun voirTranscription(f: File) {
+        val contenu = try {
+            Enregistrements.transcription(f).readText().trim()
+        } catch (e: Exception) {
+            ""
+        }
+        val texteAffiche = contenu.ifEmpty { getString(R.string.transcription_vide) }
+        val vue = texte(texteAffiche, 16f, TEXTE).apply {
+            setTextIsSelectable(true)
+            setPadding(dp(24), dp(12), dp(24), dp(12))
+        }
+        AlertDialog.Builder(this)
+            .setTitle(f.nameWithoutExtension)
+            .setView(ScrollView(this).apply { addView(vue) })
+            .setPositiveButton(R.string.partager) { _, _ ->
+                startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND)
+                    .setType("text/plain")
+                    .putExtra(Intent.EXTRA_SUBJECT, f.nameWithoutExtension)
+                    .putExtra(Intent.EXTRA_TEXT, contenu), getString(R.string.partage_texte)))
+            }
+            .setNeutralButton(R.string.copier) { _, _ ->
+                getSystemService(ClipboardManager::class.java)
+                    .setPrimaryClip(ClipData.newPlainText(f.nameWithoutExtension, contenu))
+                Toast.makeText(this, R.string.copie, Toast.LENGTH_SHORT).show()
+            }
+            .setNegativeButton(R.string.fermer, null)
+            .show()
     }
 
     private fun partager(f: File) {
@@ -540,7 +627,7 @@ class MainActivity : Activity() {
             .setMessage(getString(R.string.supprimer_question, f.nameWithoutExtension))
             .setPositiveButton(R.string.supprimer) { _, _ ->
                 if (f == enLecture) arreterLecture()
-                f.delete()
+                Enregistrements.supprimer(f)
                 rafraichir()
             }
             .setNegativeButton(android.R.string.cancel, null)
@@ -620,11 +707,18 @@ class MainActivity : Activity() {
     private fun menuGeneral(ancre: View) {
         PopupMenu(this, ancre).apply {
             menu.add(0, 1, 0, R.string.maj_verifier)
-            menu.add(0, 2, 1, R.string.a_propos)
+            // Rendre les 60 Mo du modèle, quand aucune transcription ne s'en sert.
+            if (Modele.present(this@MainActivity) && Transcriptions.enCours == null)
+                menu.add(0, 3, 1, getString(R.string.modele_supprimer, Formatter.formatShortFileSize(this@MainActivity, Modele.OCTETS)))
+            menu.add(0, 2, 2, R.string.a_propos)
             setOnMenuItemClickListener {
                 when (it.itemId) {
                     1 -> verifierMaj()
                     2 -> aPropos()
+                    3 -> {
+                        Modele.supprimer(this@MainActivity)
+                        Toast.makeText(this@MainActivity, R.string.modele_supprime, Toast.LENGTH_SHORT).show()
+                    }
                 }
                 true
             }
