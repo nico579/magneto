@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Une cassette dans la zone sûre de l'icône adaptative (66 dp au centre des 108) :
+     le boîtier, la fenêtre, les deux bobines et le pied trapézoïdal. Les parties
+     sombres sont découpées (evenOdd), pour que la version monochrome reste lisible. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#FFFFFF" android:fillType="evenOdd"
+        android:pathData="M28,34 H80 A4,4 0 0 1 84,38 V70 A4,4 0 0 1 80,74 H28 A4,4 0 0 1 24,70 V38 A4,4 0 0 1 28,34 Z
+            M35,41 H73 V59 H35 Z
+            M38,74 L42,65 H66 L70,74 Z" />
+    <path android:fillColor="#FFFFFF" android:fillType="evenOdd"
+        android:pathData="M38,50 a6,6 0 1,0 12,0 a6,6 0 1,0 -12,0 Z
+            M42,50 a2,2 0 1,0 4,0 a2,2 0 1,0 -4,0 Z
+            M58,50 a6,6 0 1,0 12,0 a6,6 0 1,0 -12,0 Z
+            M62,50 a2,2 0 1,0 4,0 a2,2 0 1,0 -4,0 Z" />
+</vector>
