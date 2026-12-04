@@ -118,8 +118,11 @@ class MainActivity : Activity() {
         }
 
         val entete = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
-        entete.addView(texte(getString(R.string.app_name), 22f, TEXTE).apply { typeface = Typeface.DEFAULT_BOLD },
-            LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        entete.addView(texte(getString(R.string.app_name), 22f, TEXTE).apply { typeface = Typeface.DEFAULT_BOLD })
+        // La version installée, sur la ligne de base du titre : on sait d'un coup
+        // d'œil si la mise à jour est passée.
+        entete.addView(texte(versionInstallee(), 14f, GRIS),
+            LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = dp(8) })
         boutonMenuGeneral = boutonMenu { menuGeneral(it) }
         entete.addView(boutonMenuGeneral, LinearLayout.LayoutParams(dp(48), dp(48)))
         racine.addView(entete)
@@ -660,6 +663,13 @@ class MainActivity : Activity() {
 
     /** Depuis le menu : le résultat, quel qu'il soit, s'affiche. */
     private fun verifierMaj() {
+        // L'APK d'essai (.debug, version « 0.1.2-essai ») n'est pas le paquet des
+        // releases : sans ce garde, sa version refusée par MiseAJour.version
+        // donnait « Version de mise à jour invalide ».
+        if (packageName.endsWith(".debug")) {
+            Toast.makeText(this, R.string.maj_essai, Toast.LENGTH_LONG).show()
+            return
+        }
         Toast.makeText(this, R.string.maj_verification, Toast.LENGTH_SHORT).show()
         Thread {
             val resultat = try {

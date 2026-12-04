@@ -39,6 +39,7 @@
     <string name="maj_titre">Update</string>
     <string name="maj_verifier">Check for updates</string>
     <string name="maj_verification">Checking for updates…</string>
+    <string name="maj_essai">This test version is not updated from GitHub: install the released app for that.</string>
     <string name="maj_a_jour">magneto %1$s is up to date.</string>
     <string name="maj_disponible">magneto %1$s is available (installed: %2$s, download %3$s). Install it now? Your recordings are kept.</string>
     <string name="maj_installer">Install</string>
