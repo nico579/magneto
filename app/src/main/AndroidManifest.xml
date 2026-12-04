@@ -7,6 +7,12 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- ServiceTranscription : Whisper calcule de longues minutes, écran éteint compris.
+         dataSync jusqu'à Android 14, mediaProcessing (prévu pour ce travail) depuis
+         Android 15 ; le verrou de veille partiel garde le processeur éveillé. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROCESSING" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
     <!-- La mise à jour depuis les releases GitHub, comme hike2gpx : l'APK passe à l'installateur d'Android. -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
@@ -27,6 +33,8 @@
         </provider>
         <service android:name=".ServiceEnregistrement" android:exported="false"
             android:foregroundServiceType="microphone" />
+        <service android:name=".ServiceTranscription" android:exported="false"
+            android:foregroundServiceType="dataSync|mediaProcessing" />
         <!-- configChanges : une rotation ne recrée pas l'écran, ni ne coupe la lecture. -->
         <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTop"
             android:configChanges="orientation|screenSize|screenLayout|keyboardHidden">
