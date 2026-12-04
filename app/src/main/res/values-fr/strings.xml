@@ -11,6 +11,7 @@
     <string name="canal_enregistrement">Enregistrement</string>
     <string name="enregistrements">Enregistrements</string>
     <string name="aucun_enregistrement">Aucun enregistrement pour l’instant. Touchez le bouton rouge pour commencer.</string>
+    <string name="verrouille">Déverrouillez le téléphone pour voir vos enregistrements.</string>
     <string name="partager">Partager</string>
     <string name="partage_titre">Partager l’enregistrement</string>
     <string name="exporter">Enregistrer sous…</string>

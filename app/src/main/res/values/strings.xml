@@ -12,6 +12,7 @@
     <string name="canal_enregistrement">Recording</string>
     <string name="enregistrements">Recordings</string>
     <string name="aucun_enregistrement">No recordings yet. Tap the red button to start.</string>
+    <string name="verrouille">Unlock the phone to see your recordings.</string>
     <string name="partager">Share</string>
     <string name="partage_titre">Share the recording</string>
     <string name="exporter">Save to…</string>
